@@ -12,3 +12,5 @@ open LiquidTypes
 val initial_env : string -> env
 val translate : string -> Parsetree.structure -> syntax_exp contract * env
 val read_file : string -> Parsetree.structure
+
+val translate_exn : exn -> 'a
