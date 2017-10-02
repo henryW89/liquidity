@@ -10,29 +10,3 @@ let%entry main
   in
   let storage = (parameter, storage) |> f in
   ( (), storage )
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
