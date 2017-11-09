@@ -13,18 +13,15 @@ val error :
   location ->
   ('a, Format.formatter, unit, unit, unit, 'b) format6 -> 'a
 
-val encode_type : ?keepalias:bool -> datatype -> datatype
-
-val typecheck_contract : only_typecheck:bool -> warnings:bool -> env ->
-                         syntax_exp contract ->
-                         typed_exp contract * datatype exp StringMap.t
+val typecheck_contract :
+  warnings:bool -> env -> syntax_exp contract -> typed_exp contract
 
                        (*
 val uniq_ident : string -> string
                         *)
 
 val typecheck_code :
-  only_typecheck:bool -> warnings:bool -> env ->
+  warnings:bool -> env ->
   syntax_exp contract ->
   LiquidTypes.datatype ->
   syntax_exp ->
