@@ -1,0 +1,14 @@
+(**************************************************************************)
+(*                                                                        *)
+(*    Copyright (c) 2017 - OCamlPro SAS                                   *)
+(*                                                                        *)
+(*    All rights reserved. No warranty, explicit or implicit, provided.   *)
+(*                                                                        *)
+(**************************************************************************)
+
+type from =
+  | From_string of string
+  | From_file of string
+
+let run _ _ _ =
+  failwith "mini version cannot run"
