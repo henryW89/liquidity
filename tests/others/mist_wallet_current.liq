@@ -43,16 +43,21 @@ type storage = {
   m_last : timestamp;
 }
 
+let no_op = ([] : operation list) [@@inline]
+
 let is_owner ((addr : address), (storage:storage)) =
   Set.mem addr storage.m_owners
+[@@inline]
 
 let onlyowner (storage:storage) =
   if is_owner (Current.source (), storage)
   then ()
   else Current.failwith ()
+[@@inline]
 
 let clearPending (storage : storage) =
   storage.m_pending <- (Map : (operation_hash, pending_state) map)
+[@@inline]
 
 type check_result =
   | Confirmations_Needed of storage
@@ -89,17 +94,23 @@ let confirmAndCheck ((op : wallet_operation), (storage: storage)) =
     let pending = pending.ownersDone <- Set.add owner pending.ownersDone in
     let storage = storage.m_pending <- Map.add oph pending storage.m_pending in
     Confirmations_Needed storage
+[@@inline]
 
+(*
 let only_enough_owners ((op : wallet_operation), (storage: storage)) =
   match confirmAndCheck (op, storage) with
   | Confirmations_Needed _ -> Current.failwith ()
   | Execute storage -> storage
+[@@inline]
+*)
 
+(*
 let has_confirmed ((op: wallet_operation), (owner: address), (storage:storage)) =
   match Map.find (Crypto.blake2b (Bytes.pack op)) storage.m_pending with
   | None -> false
   | Some pending -> Set.mem owner pending.ownersDone
-
+[@@inline]
+*)
 
 
 (* Revokes a prior confirmation of the given operation *)
@@ -118,6 +129,7 @@ let revoke
         pending.ownersDone <- Set.remove owner pending.ownersDone in
       storage.m_pending <- Map.add oph pending storage.m_pending
     else storage
+
 
 
 let changeOwner
@@ -147,6 +159,7 @@ let addOwner
     let storage = clearPending storage in
     let storage = storage.m_num_owners <- storage.m_num_owners + 1p in
     storage.m_owners <- Set.add owner storage.m_owners
+[@@inline]
 
 
 let removeOwner
@@ -165,6 +178,7 @@ let removeOwner
     let storage = storage.m_num_owners <- new_num_owners in
     let storage = storage.m_owners <- Set.remove owner storage.m_owners in
     clearPending storage
+[@@inline]
 
 
 let changeRequirement
@@ -190,7 +204,7 @@ let underLimit ((value: tez), (storage: storage)) =
     true, storage.m_spent_today <- storage.m_spent_today + value
   else
     false, storage
-
+[@@inline]
 
 let%init storage (owners : address set) (required : nat) (limit : tez) =
   let m_owners = Set.add (Current.source ()) owners in
@@ -244,42 +258,35 @@ let deposit (storage : storage) =
   if Current.amount () = 0tz then Current.failwith ()
   else storage
 
-(*
-let%entry kill
-    (parameter : key_hash)
-    (storage : storage) : unit * storage =
-  match confirmAndCheck (Kill parameter, storage) with
-  | Confirmations_Needed storage -> (), storage
+let kill
+    ((dest: unit contract),
+     (storage: storage)) =
+  match confirmAndCheck (Kill dest, storage) with
+  | Confirmations_Needed storage -> no_op, storage
   | Execute storage ->
-    let c_dest = Account.default parameter in
-    let _, storage = Contract.call c_dest (Current.balance ()) storage () in
-    (), storage
+    let trans_all = Contract.call dest (Current.balance ()) () in
+    [trans_all], storage
 
-
-let%entry execute
-    (parameter : key_hash, tez)
-    (storage : storage) : unit * storage =
+let transaction
+    ((t: transaction),
+     (storage: storage)) =
   onlyowner storage;
-  let destination, amount = parameter in
   (* execute directly if under limit *)
-  let under, storage = underLimit (amount, storage) in
+  let under, storage = underLimit (t.amount, storage) in
   if under then
-    let c_dest = Account.default destination in
-    let _, storage = Contract.call c_dest amount storage () in
-    (), storage
+    let op = Contract.call t.destination t.amount () in
+    [op], storage
   else
-    match confirmAndCheck (Transaction { destination; amount }, storage) with
-    | Confirmations_Needed storage -> (), storage
+    match confirmAndCheck (Transaction t, storage) with
+    | Confirmations_Needed storage -> no_op, storage
     | Execute storage ->
-      let c_dest = Account.default destination in
-      let _, storage = Contract.call c_dest amount storage () in
-      (), storage
-*)
+      let op = Contract.call t.destination t.amount () in
+      [op], storage
+
 
 let%entry main
     (parameter : parameter)
     (storage : storage) =
-  let no_op = ([] : operation list) in
   match parameter with
   | Deposit -> no_op, deposit storage
   | Revoke op -> no_op, revoke (op, storage)
@@ -290,25 +297,5 @@ let%entry main
     | ChangeRequirement req -> no_op, changeRequirement (req, storage)
     | SetDailyLimit l -> no_op, setDailyLimit (l, storage)
     | ResetSpentToday -> no_op, resetSpentToday storage
-
-    | Kill dest ->
-      begin match confirmAndCheck (Kill dest, storage) with
-        | Confirmations_Needed storage -> no_op, storage
-        | Execute storage ->
-          let trans_all = Contract.call dest (Current.balance ()) () in
-          [trans_all], storage
-      end
-
-    | Transaction t ->
-      onlyowner storage;
-      (* execute directly if under limit *)
-      let under, storage = underLimit (t.amount, storage) in
-      if under then
-        let op = Contract.call t.destination t.amount () in
-        [op], storage
-      else
-        match confirmAndCheck (Transaction t, storage) with
-        | Confirmations_Needed storage -> no_op, storage
-        | Execute storage ->
-          let op = Contract.call t.destination t.amount () in
-          [op], storage
+    | Kill dest -> kill (dest, storage)
+    | Transaction t -> transaction (t, storage)
