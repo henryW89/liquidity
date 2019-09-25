@@ -29,11 +29,11 @@
 
 Sys = module("ocp-build:Sys", "1.0");
 
-(* This value is used if with_tezos is not set before *)
-default_with_tezos = Sys.file_exists("tezos/README.md");
+(* This value is used if with_dune_network is not set before *)
+default_with_dune_network = Sys.file_exists("dune-network/README.md");
 
-try { with_tezos = with_tezos; }
-  catch("unknown-variable",x){ with_tezos = default_with_tezos; }
+try { with_dune_network = with_dune_network; }
+  catch("unknown-variable",x){ with_dune_network = default_with_dune_network; }
 
 (* By default, liquidity will contain some version information
   (Git commit, build date, etc.). However, during development, it

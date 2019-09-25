@@ -25,6 +25,6 @@
 
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 
-TEZOS="$DIR/../tezos"
+DUNE="$DIR/../dune-network"
 
-TEZOS_PID_FILE="/tmp/tezliqsandbox.pid"
+DUNE_PID_FILE="/tmp/dunliqsandbox.pid"
