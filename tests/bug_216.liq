@@ -9,8 +9,8 @@ contract A = struct
 end
 
 contract S = struct
-  type x = {w : int; r : bool }
-  type storage = { some_tez : tez; some_string : string ; x : x}
+  type xx = {w : int; r : bool }
+  type storage = { some_tez : tez; some_string : string ; x : xx}
 
   let%entry default ((delegate : key_hash), (manager : key_hash)) s =
     if s.some_tez < 10tz then failwith "less-than-ten" ;
